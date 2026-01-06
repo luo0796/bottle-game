@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>瓶子碰碰乐</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+            background: #1a1a2e;
+            color: #f0f0f0;
+            line-height: 1.6;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        /* 固定标题 */
+        header {
+            background: #0d0d1a;
+            padding: 16px 0;
+            text-align: center;
+            border-bottom: 2px solid #4a90e2;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+        header h1 {
+            font-size: 28px;
+            color: #4fc3f7;
+            letter-spacing: 1px;
+        }
+
+        main {
+            max-width: 800px;
+            margin: 24px auto;
+            padding: 0 16px;
+        }
+
+        .panel {
+            background: #16213e;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+        }
+
+        .panel h2 {
+            margin-bottom: 16px;
+            color: #4fc3f7;
+            font-size: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            font-weight: bold;
+        }
+
+        .input-group input[type="number"] {
+            width: 80px;
+            padding: 6px 10px;
+            border: 1px solid #4a90e2;
+            border-radius: 6px;
+            background: #0f172a;
+            color: white;
+            text-align: center;
+        }
+
+        .radio-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            justify-content: center;
+            margin: 12px 0;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            font-size: 16px;
+            background: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn:hover {
+            background: #357abd;
+        }
+
+        .bottles {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin: 20px 0;
+            min-height: 90px;
+        }
+
+        .bottle {
+            width: 52px;
+            height: 72px;
+            background: #4a90e2;
+            border: 2px solid #357abd;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .bottle.selected {
+            background: #ffcc00;
+            border-color: #ff9900;
+            transform: scale(1.1);
+        }
+        .bottle.correct-hint {
+            background: #69f0ae;
+            border-color: #38d9a9;
+        }
+
+        .info-bar {
+            text-align: center;
+            padding: 10px;
+            background: #0f172a;
+            border-radius: 8px;
+            margin: 12px 0;
+            font-family: monospace;
+            font-size: 16px;
+        }
+
+        .message {
+            text-align: center;
+            min-height: 28px;
+            font-size: 20px;
+            color: #69f0ae;
+            margin: 12px 0;
+            font-weight: bold;
+        }
+
+        .game-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 500px) {
+            .bottle {
+                width: 44px;
+                height: 60px;
+                font-size: 20px;
+            }
+            header h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 固定顶部标题 -->
+    <header>
+        <h1>🔄 瓶子碰碰乐</h1>
+    </header>
+
+    <main>
+        <!-- 设置面板 -->
+        <div id="setup" class="panel">
+            <h2>🎮 开始新游戏</h2>
+            <div class="input-group">
+                <label for="nInput">瓶子数量：</label>
+                <input type="number" id="nInput" min="2" max="10" value="5" />
+            </div>
+
+            <div class="radio-group">
+                <label class="radio-option">
+                    <input type="radio" name="difficulty" value="easy" checked />
+                    简易模式（正确位置变绿）
+                </label>
+                <label class="radio-option">
+                    <input type="radio" name="difficulty" value="normal" />
+                    正常模式（无提示）
+                </label>
+            </div>
+
+            <div style="text-align: center;">
+                <button class="btn" onclick="startGame()">开始游戏</button>
+            </div>
+        </div>
+
+        <!-- 游戏面板 -->
+        <div id="game" class="panel" style="display:none;">
+            <div class="info-bar" id="info">等待开始...</div>
+            <div class="bottles" id="bottles"></div>
+            <div class="message" id="message"></div>
+            <div class="game-buttons" id="gameButtons"></div>
+        </div>
+    </main>
+
+    <script>
+        let gameState = {
+            n: 5,
+            difficulty: 'easy',
+            target: [],
+            player: [],
+            steps: 0,
+            selected: null,
+            gameActive: false
+        };
+
+        function shuffle(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function initGame(n, difficulty) {
+            const numbers = Array.from({ length: n }, (_, i) => i);
+            let target = shuffle(numbers);
+            let player = shuffle(numbers);
+            while (player.every((v, i) => v === target[i])) {
+                player = shuffle(numbers);
+            }
+            gameState = {
+                n,
+                difficulty,
+                target,
+                player,
+                steps: 0,
+                selected: null,
+                gameActive: true
+            };
+            render();
+        }
+
+        function startGame() {
+            const n = parseInt(document.getElementById('nInput').value, 10);
+            if (isNaN(n) || n < 2 || n > 10) {
+                alert('请输入 2 到 10 之间的数字！');
+                return;
+            }
+            const difficulty = document.querySelector('input[name="difficulty"]:checked').value;
+            document.getElementById('setup').style.display = 'none';
+            document.getElementById('game').style.display = 'block';
+            initGame(n, difficulty);
+        }
+
+        function nextLevel() {
+            if (gameState.n >= 10) {
+                alert('已是最高难度（10个瓶子）！');
+                initGame(10, gameState.difficulty);
+            } else {
+                initGame(gameState.n + 1, gameState.difficulty);
+            }
+        }
+
+        function restartCurrent() {
+            initGame(gameState.n, gameState.difficulty);
+        }
+
+        function render() {
+            const bottlesDiv = document.getElementById('bottles');
+            bottlesDiv.innerHTML = '';
+
+            const matches = gameState.player.reduce((acc, val, i) =>
+                acc + (val === gameState.target[i] ? 1 : 0), 0
+            );
+
+            document.getElementById('info').textContent =
+                `瓶子数: ${gameState.n} | 匹配: ${matches}/${gameState.n} | 步数: ${gameState.steps}`;
+
+            gameState.player.forEach((num, i) => {
+                const bottle = document.createElement('div');
+                bottle.className = 'bottle';
+                if (gameState.selected === i) {
+                    bottle.classList.add('selected');
+                }
+                if (gameState.difficulty === 'easy' && num === gameState.target[i]) {
+                    bottle.classList.add('correct-hint');
+                }
+                bottle.textContent = num;
+                bottle.onclick = () => handleBottleClick(i);
+                bottlesDiv.appendChild(bottle);
+            });
+
+            const messageEl = document.getElementById('message');
+            const buttonsEl = document.getElementById('gameButtons');
+            buttonsEl.innerHTML = '';
+
+            if (matches === gameState.n && gameState.gameActive) {
+                gameState.gameActive = false;
+                messageEl.textContent = `🎉 恭喜通关！共用了 ${gameState.steps} 步！`;
+                buttonsEl.innerHTML = `
+                    <button class="btn" onclick="nextLevel()">➡️ 下一关</button>
+                    <button class="btn" onclick="restartCurrent()">🔄 重玩本关</button>
+                `;
+            } else {
+                messageEl.textContent = '';
+            }
+        }
+
+        function handleBottleClick(index) {
+            if (!gameState.gameActive) return;
+
+            if (gameState.selected === null) {
+                gameState.selected = index;
+            } else {
+                if (gameState.selected !== index) {
+                    [gameState.player[gameState.selected], gameState.player[index]] = 
+                    [gameState.player[index], gameState.player[gameState.selected]];
+                    gameState.steps++;
+                }
+                gameState.selected = null;
+            }
+            render();
+        }
+    </script>
+</body>
+</html>
